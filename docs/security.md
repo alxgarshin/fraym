@@ -51,6 +51,32 @@ emitted verbatim. List-cell values and uploaded file names are escaped the same
 way. Reference-data labels (`Select`/`Multiselect` options) may intentionally
 contain HTML and are left as authored.
 
+## File uploads
+
+Files live in `public/uploads/<directory>/`, but the web server must route every
+`/uploads/…` and `/thumbnails/uploads/…` URL to `download.php`. All rules are in
+`UploadHelper`; the per-type settings are keys of `UPLOADS[N]` in `.env`.
+
+- **Path.** `UploadHelper::getFilePath()` accepts only a file whose `realpath()` lies
+  directly in the requested upload directory; everything else is a 404. Treat the
+  name as untrusted even for a "pretty" URL: the rewrite appends the original query
+  string, so `/uploads/users/x.png?name=…` overrides it.
+- **Upload** requires a logged-in, not banned user and a CSRF token (Bearer requests
+  skip it). `"guestupload": true` opens a type to guests, `"uploadrights": ["admin"]`
+  narrows it to users with one of the listed rights.
+- **Delete** through `uploads/index.php` is allowed only to the uploader and only until
+  the file is attached to a record. File names are random and carry an HMAC of the
+  uploader's id (or of the `uploadGuest` cookie), so no extra storage is needed.
+- **Removal on save.** A file dropped from a form is unlinked after the record is
+  saved, and only if no record in `tablename` still refers to it. A form can carry any
+  file name, so this is what protects other users' files. `tablename` and `columnname`
+  must point to an existing table and column.
+- **View** is public unless the type has
+  `"viewrights": {"type": "{member}", "obj_type": "{conversation}", "obj_id_column": "conversation_id"}`:
+  then the user needs that right to the object referenced by the earliest record with
+  this file. The table must have `created_at`.
+- Upload endpoints send no CORS headers.
+
 ## Transport and network
 
 - Cookies are `Secure` + `httpOnly` + `SameSite=Lax` by default, so the app must
@@ -69,7 +95,8 @@ Database exception messages never include raw query parameters. Sensitive values
 ## Migration checklist for existing projects
 
 Manually-copied files (`public/vendor/fraym/js/global.js` and its `.min`,
-`public/fraym.php`, `src/index.php`, and the `Login` module) must be re-copied or
+`public/fraym.php`, `public/uploads/*.php`, `src/index.php`, and the `Login` module)
+must be re-copied or
 patched to pick up backend security fixes. In particular, custom login /
 register / reset forms must include the `csrf_pre_auth` hidden field, or logins
 will be rejected.

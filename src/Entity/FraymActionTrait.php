@@ -329,14 +329,16 @@ trait FraymActionTrait
 
                             if ($result) {
                                 try {
+                                    $filesToRemove = [];
+
                                     foreach ($activeEntity->model->elementsList as $element) {
                                         if ($element instanceof File) {
                                             unset($fileNames);
                                             preg_match_all('#{([^:]+):([^}]+)}#', ($result[$element->name] ?? ''), $fileNames);
 
                                             foreach ($fileNames[2] as $fileName) {
-                                                if (!preg_match('#:' . $fileName . '}#', ($stringData[$element->name] ?? ''))) {
-                                                    $element->remove($fileName);
+                                                if (!str_contains($stringData[$element->name] ?? '', ':' . $fileName . '}')) {
+                                                    $filesToRemove[] = [$element, $fileName];
                                                 }
                                             }
                                         }
@@ -345,6 +347,10 @@ trait FraymActionTrait
                                     DB->update($this->table, $stringData, ['id' => $id]);
                                     $successfulResultsIds[] = $id;
                                     $successfullySavedStringIds[] = $dataStringId + 1;
+
+                                    foreach ($filesToRemove as [$element, $fileName]) {
+                                        $element->remove($fileName);
+                                    }
                                 } catch (PDOException) {
                                     $this->fraymActionErrorCode = ResponseErrorCodeEnum::internalError;
                                     $this->addFraymActionMessage(['error', sprintf($FRAYM_ACTIONS_LOCALE['update_error'], $dataStringId + 1)]);
@@ -528,6 +534,13 @@ trait FraymActionTrait
                 $elements = $this->model->elementsList;
             }
 
+            DB->delete(
+                tableName: $this->table,
+                criteria: [
+                    'id' => $id,
+                ],
+            );
+
             foreach ($elements as $element) {
                 if ($element instanceof File) {
                     unset($fileNames);
@@ -538,13 +551,6 @@ trait FraymActionTrait
                     }
                 }
             }
-
-            DB->delete(
-                tableName: $this->table,
-                criteria: [
-                    'id' => $id,
-                ],
-            );
         }
     }
 

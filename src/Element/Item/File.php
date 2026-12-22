@@ -15,7 +15,7 @@ namespace Fraym\Element\Item;
 
 use Fraym\Element\Attribute as Attribute;
 use Fraym\Element\Item\Trait\CloneTrait;
-use Fraym\Helper\DataHelper;
+use Fraym\Helper\{DataHelper, UploadHelper};
 use Fraym\Interface\ElementAttribute;
 
 /** File */
@@ -131,12 +131,18 @@ class File extends BaseElement
         return $_ENV['UPLOADS'][$uploadNum];
     }
 
+    /** Remove the file unless some record still uses it, so call this after the record itself is updated or deleted:
+     *  the name comes from the form, and it may belong to someone else's record */
     public function remove(string $fileName): void
     {
         $upload = $this->getUploadData();
         $filesDirectory = INNER_PATH . 'public' . $_ENV['UPLOADS_PATH'] . $upload['path'];
 
         $fileName = basename($fileName);
+
+        if (!is_null(UploadHelper::findFileRecord($upload, $fileName))) {
+            return;
+        }
 
         if (file_exists($filesDirectory . $fileName)) {
             unlink($filesDirectory . $fileName);
