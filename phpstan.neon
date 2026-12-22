@@ -13,3 +13,4 @@ parameters:
 		- tests
 	excludePaths:
 		- src/Vendor/*
+		- tests/bootstrap.php
