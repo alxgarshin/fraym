@@ -15,9 +15,9 @@ class NewsService extends BaseService
     #[DependencyInjection]
     public NewsEditService $newsEditService;
 
-    public function getOneItem(int $id): ?NewsEditModel
+    public function getOneItem(int|string $id): ?NewsEditModel
     {
-        return $this->newsEditService->get($id, ['active' => true]);
+        return $this->newsEditService->get($id, ['active' => '1']);
     }
 
     /** @return array{0: NewsEditModel[], 1: int} */
@@ -35,7 +35,7 @@ class NewsService extends BaseService
             $query .= ' AND ((show_date>=DATE_ADD(CURDATE(), INTERVAL 1 DAY) AND from_date IS NULL) OR from_date>=DATE_ADD(CURDATE(), INTERVAL 1 DAY))';
         }
 
-        $query .= ' ORDER BY show_date DESC, updated_at DESC LIMIT ' . (PAGE * 25) . ', 25';
+        $query .= ' ORDER BY show_date DESC, updated_at DESC LIMIT 25 OFFSET ' . (PAGE * 25);
 
         $newsData = DB->query(
             $query,

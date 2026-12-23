@@ -34,7 +34,7 @@ class NewsView extends BaseView
 
             if (CURRENT_USER->isAdmin()) {
                 if (DataHelper::getId() > 0) {
-                    $RESPONSE_DATA .= '<a class="edit_button" href="' . ABSOLUTE_PATH . '/news_edit/' . $newsData->id->getAsInt() . '/">' . $LOCALE['edit_current_news'] . '</a>';
+                    $RESPONSE_DATA .= '<a class="edit_button" href="' . ABSOLUTE_PATH . '/news_edit/' . $newsData->id->get() . '/">' . $LOCALE['edit_current_news'] . '</a>';
                 } else {
                     $RESPONSE_DATA .= '<a class="edit_button" href="' . ABSOLUTE_PATH . '/news_edit/">' . $LOCALE['edit_news'] . '</a>';
                 }

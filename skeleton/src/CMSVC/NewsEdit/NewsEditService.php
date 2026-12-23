@@ -52,7 +52,7 @@ class NewsEditService extends BaseService
         return [];
     }
 
-    public function getTagsMultiselectCreatorCreatorId(): int|string
+    public function getTagsMultiselectCreatorCreatorId(): null|int|string
     {
         return CURRENT_USER->id();
     }
