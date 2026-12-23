@@ -10,7 +10,7 @@ class Migration20250101000000 extends BaseMigration
 {
     public function up(): bool
     {
-        return true;
+        return $this->executeSql();
     }
 
     public function down(): bool

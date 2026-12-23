@@ -7,7 +7,7 @@ namespace App\CMSVC\User;
 use App\Helper\{DesignHelper, UniversalHelper};
 use Fraym\BaseObject\{BaseService, Controller};
 use Fraym\Enum\OperandEnum;
-use Fraym\Helper\{AuthHelper, EmailHelper, FileHelper, LocaleHelper, RightsHelper};
+use Fraym\Helper\{EmailHelper, FileHelper, LocaleHelper, RightsHelper};
 use Identicon\Identicon;
 
 /** @extends BaseService<UserModel> */
@@ -259,12 +259,8 @@ class UserService extends BaseService
             $userData = $this->get($userId, null, null, true);
 
             if (
-                (
-                    ($userData->em->get() !== null && $userData->em_verified->get() === '1')
-                    || $userData->facebook_visible->get() !== null
-                    || $userData->vkontakte_visible->get() !== null
-                    || $userData->telegram->get() !== null
-                )
+                $userData->em->get() !== null
+                && $userData->em_verified->get() === '1'
                 && $userData->full_name->get() !== null
                 && $userData->phone->get() !== null
                 && (
@@ -272,12 +268,7 @@ class UserService extends BaseService
                 )
             ) {
                 $profileCompletion = 100;
-            } elseif (
-                ($userData->em->get() !== null && $userData->em_verified->get() === '1')
-                || $userData->facebook_visible->get() !== null
-                || $userData->vkontakte_visible->get() !== null
-                || $userData->telegram->get() !== null
-            ) {
+            } elseif ($userData->em->get() !== null && $userData->em_verified->get() === '1') {
                 $profileCompletion = 50;
             }
         }
@@ -286,16 +277,16 @@ class UserService extends BaseService
     }
 
     /** Send a new user a notification to confirm their email, and calculate profile completion */
-    public function postRegister(int $id): void
+    public function postRegister(string|int $id): void
     {
         $LOCALE = LocaleHelper::getLocale(['global']);
         $LOCALE_PROFILE = LocaleHelper::getLocale(['profile', 'global']);
 
         $userData = $this->get($id);
 
-        if ($userData->id->getAsInt()) {
+        if ($userData->id->get()) {
             if ($userData->em->get() !== null) {
-                $idToReverify = md5($userData->id->getAsInt() . $userData->created_at->getAsTimeStamp() . $userData->em->get() . $_ENV['PROJECT_HASH_WORD']);
+                $idToReverify = md5($userData->id->get() . $userData->created_at->getAsTimeStamp() . $userData->em->get() . $_ENV['PROJECT_HASH_WORD']);
                 $text = sprintf(
                     $LOCALE_PROFILE['verify_em']['base_text'],
                     $LOCALE['sitename'],
@@ -322,7 +313,7 @@ class UserService extends BaseService
                     'sid DESC',
                 ],
                 limit: 1,
-            );
+            ) ?: ['sid' => 0];
 
             DB->update(
                 tableName: 'user',
@@ -336,7 +327,7 @@ class UserService extends BaseService
 
             CURRENT_USER->setSid((int) $topSid['sid'] + 1);
 
-            $this->calculateProfileCompletion($userData->id->getAsInt());
+            $this->calculateProfileCompletion($userData->id->get());
         }
     }
 
@@ -752,8 +743,8 @@ class UserService extends BaseService
 
         $userData = $this->get(CURRENT_USER->id(), null, null, true);
 
-        if ($userData->id->getAsInt()) {
-            $idToReverify = md5($userData->id->getAsInt() . $userData->created_at->getAsTimeStamp() . $userData->em->get() . $_ENV['PROJECT_HASH_WORD']);
+        if ($userData->id->get()) {
+            $idToReverify = md5($userData->id->get() . $userData->created_at->getAsTimeStamp() . $userData->em->get() . $_ENV['PROJECT_HASH_WORD']);
             $text = sprintf(
                 $LOCALE_PROFILE['verify_em']['base_text'],
                 $LOCALE['sitename'],
@@ -787,69 +778,6 @@ class UserService extends BaseService
                     ),
                 ];
             }
-        }
-
-        return $returnArr;
-    }
-
-    /** Password reminder */
-    public function remindPassword(string $userEmail): array
-    {
-        $LOCALE = LocaleHelper::getLocale(['login', 'global', 'messages']);
-
-        $userData = DB->select('user', ['em' => $userEmail], true, ['id']);
-
-        if ($userEmail !== '' && $userData['id'] !== '') {
-            $pass = '';
-            $salt = 'abcdefghijklmnopqrstuvwxyz123456789';
-            srand((int) ((float) microtime() * 1000000));
-            $i = 0;
-
-            while ($i <= 7) {
-                $num = rand() % 35;
-                $tmp = mb_substr($salt, $num, 1);
-                $pass .= $tmp;
-                ++$i;
-            }
-
-            DB->update(
-                tableName: 'user',
-                data: [
-                    'password_hashed' => AuthHelper::hashPassword($pass),
-                ],
-                criteria: [
-                    'id' => $userData['id'],
-                ],
-            );
-
-            $myname = str_replace(['http://', '/'], '', ABSOLUTE_PATH);
-            $contactemail = $userEmail;
-
-            $message = $userData['full_name'] . sprintf(
-                $LOCALE['remind_message'],
-                $myname,
-                $pass,
-            );
-            $subject = $LOCALE['remind_subject'] . ' ' . $myname;
-
-            if (EmailHelper::sendMail($myname, '', $contactemail, $subject, $message)) {
-                $returnArr = [
-                    'response' => 'success',
-                    'response_text' => $LOCALE['new_pass_sent'],
-                ];
-            } else {
-                $returnArr = [
-                    'response' => 'error',
-                    'response_error_code' => 'error_while_sending',
-                    'response_text' => $LOCALE['error_while_sending'],
-                ];
-            }
-        } else {
-            $returnArr = [
-                'response' => 'error',
-                'response_error_code' => 'no_email_found_in_db',
-                'response_text' => $LOCALE['no_email_found_in_db'],
-            ];
         }
 
         return $returnArr;

@@ -38,7 +38,7 @@ class ProfileController extends BaseController
             $userData = $userService->get(CURRENT_USER->id());
 
             if ($userData->em_verified->get() !== '1') {
-                if ($verifyId === md5($userData->id->getAsInt() . $userData->created_at->getAsTimeStamp() . $userData->em->get() . $_ENV['PROJECT_HASH_WORD'])) {
+                if ($verifyId === md5($userData->id->get() . $userData->created_at->getAsTimeStamp() . $userData->em->get() . $_ENV['PROJECT_HASH_WORD'])) {
                     DB->update('user', ['em_verified' => 1], ['id' => CURRENT_USER->id()]);
                     ResponseHelper::success($LOCALE['messages']['verification_link_good']);
                 } else {

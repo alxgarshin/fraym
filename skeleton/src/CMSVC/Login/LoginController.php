@@ -32,6 +32,9 @@ class LoginController extends BaseController
     }
 
     /** Password recovery */
+    #[ApiAction(mutating: true, params: [
+        new ApiParam('em', ApiParamTypeEnum::string, obligatory: true, default: ''),
+    ])]
     public function remind(): void
     {
         if (!AuthHelper::validatePreAuthCsrfToken()) {
@@ -40,7 +43,48 @@ class LoginController extends BaseController
 
         /** @var LoginService $loginService */
         $loginService = $this->CMSVC->service;
-        $loginService->remindPassword();
+        $loginService->remindPassword($this->param('em'));
+    }
+
+    /** New password page. The emailed token goes straight into a cookie: left in the address, it would leak to analytics and the Referer header */
+    #[ApiAction(params: [
+        new ApiParam('reset_token', ApiParamTypeEnum::string, default: ''),
+    ])]
+    public function resetPassword(): ?Response
+    {
+        /** @var LoginService $loginService */
+        $loginService = $this->CMSVC->service;
+        $resetToken = $this->param('reset_token');
+
+        if ($resetToken !== '') {
+            $loginService->rememberResetToken($resetToken);
+            ResponseHelper::redirect('/login/action=reset_password');
+        }
+
+        if (is_null($loginService->findUserByResetToken())) {
+            ResponseHelper::error($this->LOCALE['messages']['reset_link_bad']);
+            ResponseHelper::redirect('/login/');
+        }
+
+        /** @var LoginView $loginView */
+        $loginView = $this->CMSVC->view;
+
+        return $loginView->resetPasswordForm();
+    }
+
+    #[ApiAction(mutating: true, params: [
+        new ApiParam('new_password', ApiParamTypeEnum::string, obligatory: true, default: ''),
+        new ApiParam('new_password_repeat', ApiParamTypeEnum::string, obligatory: true, default: ''),
+    ])]
+    public function saveNewPassword(): void
+    {
+        if (!AuthHelper::validatePreAuthCsrfToken()) {
+            ResponseHelper::response403();
+        }
+
+        /** @var LoginService $loginService */
+        $loginService = $this->CMSVC->service;
+        $loginService->saveNewPassword($this->param('new_password'), $this->param('new_password_repeat'));
     }
 
     /** JWT refresh: writes the token to the httpOnly cookie authToken (the response body is empty — the token is inaccessible to JS) */

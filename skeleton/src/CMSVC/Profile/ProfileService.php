@@ -42,7 +42,7 @@ class ProfileService extends BaseService
             if (!$checkEmailExists) {
                 DB->update('user', ['em_verified' => 0], ['id' => CURRENT_USER->id()]);
 
-                $idToReverify = md5($userData->id->getAsInt() . $userData->created_at->getAsTimeStamp() . $_REQUEST['em'][0] . $_ENV['PROJECT_HASH_WORD']);
+                $idToReverify = md5($userData->id->get() . $userData->created_at->getAsTimeStamp() . $_REQUEST['em'][0] . $_ENV['PROJECT_HASH_WORD']);
                 $text = sprintf(
                     $LOCALE_PROFILE['verify_em']['base_text'],
                     $LOCALE_GLOBAL['sitename'],

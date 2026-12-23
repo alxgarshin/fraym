@@ -7,7 +7,7 @@ namespace App\CMSVC\Register;
 use App\CMSVC\User\UserService;
 use App\Helper\{UniversalHelper};
 use Fraym\BaseObject\{BaseModel, BaseService, Controller, DependencyInjection};
-use Fraym\Entity\{PostCreate, PreCreate};
+use Fraym\Entity\{PostCreate, PreCreate, RightsRestrict};
 use Fraym\Helper\{AuthHelper, DataHelper, DateHelper, ResponseHelper};
 
 #[PreCreate]
@@ -83,7 +83,6 @@ class RegisterService extends BaseService
                     'subs_type' => 1,
                     'subs_objects' => DataHelper::arrayToMultiselect($this->userService->getSubsObjectsList()),
                     'bazecount' => 50,
-                    'hidesome' => '-2-',
                     'created_at' => DateHelper::getNow(),
                 ],
                 criteria: [
@@ -91,7 +90,7 @@ class RegisterService extends BaseService
                 ],
             );
 
-            $this->userService->postRegister((int) $successfulResultsId);
+            $this->userService->postRegister($successfulResultsId);
 
             $userData = DB->select(
                 tableName: 'user',
@@ -109,9 +108,9 @@ class RegisterService extends BaseService
         }
     }
 
-    public function checkRightsRestrict(): string
+    public function checkRightsRestrict(): RightsRestrict
     {
-        return "id='" . CURRENT_USER->id() . "'";
+        return new RightsRestrict('id = :current_user_id', ['current_user_id' => CURRENT_USER->id()]);
     }
 
     public function postModelInit(BaseModel $model): BaseModel
