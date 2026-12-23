@@ -97,6 +97,7 @@ final class ResponseEnvelopeTest extends TestCase
     {
         self::assertSame(422, ResponseErrorCodeEnum::validationFailed->getHttpStatus());
         self::assertSame(401, ResponseErrorCodeEnum::unauthorized->getHttpStatus());
+        self::assertSame(402, ResponseErrorCodeEnum::paymentRequired->getHttpStatus());
         self::assertSame(403, ResponseErrorCodeEnum::forbidden->getHttpStatus());
         self::assertSame(404, ResponseErrorCodeEnum::notFound->getHttpStatus());
         self::assertSame(400, ResponseErrorCodeEnum::wrongAction->getHttpStatus());
@@ -104,5 +105,6 @@ final class ResponseEnvelopeTest extends TestCase
         self::assertSame(409, ResponseErrorCodeEnum::duplicate->getHttpStatus());
         self::assertSame(429, ResponseErrorCodeEnum::rateLimited->getHttpStatus());
         self::assertSame(500, ResponseErrorCodeEnum::internalError->getHttpStatus());
+        self::assertSame(503, ResponseErrorCodeEnum::serviceUnavailable->getHttpStatus());
     }
 }
