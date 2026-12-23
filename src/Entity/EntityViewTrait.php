@@ -278,7 +278,7 @@ trait EntityViewTrait
                         $modelRights->changeRight = false;
                         $modelRights->deleteRight = false;
                     } else {
-                        if (in_array($act, [ActEnum::view, ActEnum::edit]) && !is_null($modelRights->viewRestrict)) {
+                        if (!is_null($modelRights->viewRestrict)) {
                             [$restrictSql, $restrictParams] = $modelRights->viewRestrict->getWhere();
                             $viewCheckData = DB->query(
                                 'SELECT * FROM ' . DB->dbType->quoteIdentifier($this->table) . ' WHERE id=:id AND ' . $restrictSql,
@@ -288,6 +288,8 @@ trait EntityViewTrait
 
                             if (!$viewCheckData) {
                                 $modelRights->viewRight = false;
+
+                                return null;
                             }
                         }
 
