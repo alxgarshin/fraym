@@ -37,7 +37,7 @@ class Rotate
      * @param \WideImage\Image $image
      * @param numeric $angle
      * @param int $bgColor
-     * @param bool $ignoreTransparent
+     * @param bool $ignoreTransparent has no effect: removed from imagerotate() in PHP 8.3
      * @return \WideImage\Image
      */
     public function execute($image, $angle, $bgColor, $ignoreTransparent)
@@ -65,6 +65,6 @@ class Rotate
             }
         }
 
-        return new TrueColorImage(imagerotate($image->getHandle(), $angle, $bgColor, $ignoreTransparent));
+        return new TrueColorImage(imagerotate($image->getHandle(), $angle, $bgColor));
     }
 }

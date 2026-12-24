@@ -618,7 +618,7 @@ abstract class Image
      *
      * @param int $angle Angle in degrees, clock-wise
      * @param int $bgColor color of the new background
-     * @param bool $ignoreTransparent
+     * @param bool $ignoreTransparent has no effect: removed from imagerotate() in PHP 8.3
      * @return Image The rotated image
      */
     public function rotate($angle, $bgColor = null, $ignoreTransparent = true)

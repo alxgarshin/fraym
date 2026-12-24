@@ -82,7 +82,7 @@ class ApplyMask
                         } elseif ($srcColor >= 0) {
                             $imageRGB = $image->getRGBAt($x, $y);
                             $level = ($maskRGB['red'] / 255) * (1 - $imageRGB['alpha'] / 127);
-                            $imageRGB['alpha'] = 127 - round($level * 127);
+                            $imageRGB['alpha'] = 127 - (int) round($level * 127);
 
                             if ($imageRGB['alpha'] === 127) {
                                 $destColor = $destTransparentColor;
